@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#fff4d2" />
   <title>奇迹珍珍今天穿什么</title>
   <link rel="stylesheet" href="main.css?v=20261204-2" />
-  <link rel="stylesheet" href="ui-adjustments.css?v=20261204-4" />
+  <link rel="stylesheet" href="ui-adjustments.css?v=20261205-2" />
 </head>
 <body class="cover-active">
   <audio id="bgm" autoplay loop preload="auto" playsinline><source src="音乐/背景音乐.mp3" type="audio/mpeg" /></audio>
@@ -49,7 +49,15 @@
         <button id="finish-look" class="finish-btn">完成今日造型</button>
       </section>
     </section>
-    <img class="game-watermark" src="logo/logo2.png?v=20261204-1" alt="" aria-hidden="true" />
+    <svg class="game-watermark" viewBox="0 0 1866 1278" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+      <defs>
+        <filter id="watermark-color" x="0" y="0" width="1866" height="1278" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+          <feFlood flood-color="#fce5b9" result="watermark-fill" />
+          <feComposite in="watermark-fill" in2="SourceAlpha" operator="in" />
+        </filter>
+      </defs>
+      <image href="logo/logo2.png?v=20261204-1" width="1866" height="1278" filter="url(#watermark-color)" />
+    </svg>
   </main>
   <section id="decorate-screen" class="decorate-screen" aria-hidden="true" hidden>
     <header class="topbar decorate-topbar">
