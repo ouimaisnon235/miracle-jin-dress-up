@@ -183,7 +183,7 @@ const bottomHints = {
   graffiti:'很基础的牛仔裤白鞋，或许会适合紫发和涂鸦短袖?',
   rabbit:'带兔尾巴的渔网袜，小孩儿不准看!',
   doctor:'很正式的西装裤，隐约听到了一声“绝了”…?，或许也会适合魔法元素~',
-  hug:'很常见的牛仔裤黑鞋，似乎在某人刚退伍的活劫上见过? 看着有种很温暖的感觉',
+  hug:'很常见的牛仔裤黑鞋，似乎在某人刚退伍的活动上见过? 看着有种很温暖的感觉',
   astronaut:'有点美式的九分西装裤白袜黑皮鞋，或许会和“宇宙”“宇航员”相关?'
 };
 const state = { category:'head', page:0, head:null, accessory:[], accessoryColors:{}, hair:'side', hairColor:'h', face:'formula', faceColor:'h', top:null, bottom:null, unlocked:new Set(), lastMatch:null, activeEgg:null, eggAnswer:null };
@@ -202,7 +202,7 @@ const categoryIsEmpty = (category) => category === 'accessory' ? state.accessory
 const currentItem = (category) => category === 'accessory' ? state.accessory.map((key) => catalog[category].index[key]) : catalog[category].index[state[category]];
 const isLocked = (item) => Boolean(item?.egg && !state.unlocked.has(item.egg));
 const hasSetHint = (item) => sets.some((set) => Object.values(set.needs).some((need) => Array.isArray(need) ? need.includes(item.key) : need === item.key));
-function renderTabs(){ $('category-tabs').innerHTML=Object.entries(catalog).map(([key,group])=>`<button class="category-tab ${key===state.category?'active':''}" data-category="${key}">${group.label}</button>`).join(''); }
+function renderTabs(){ $('category-tabs').innerHTML=Object.entries(catalog).map(([key,group])=>`<button class="category-tab ${key===state.category?'active':''}" data-category="${key}">${escapeHtml(t(group.label))}</button>`).join(''); }
 function colorForItem(category,item){return category==='accessory'?(state.accessoryColors[item.key]||'h'):(state[category+'Color']||'h')}
 function renderGrid(){
   const group=catalog[state.category],canClear=!['hair','face'].includes(state.category),displayItems=canClear?[{key:'__clear__',name:'清空',clear:true},...group.items]:group.items,total=Math.ceil(displayItems.length/pageSize),grid=$('item-grid');
@@ -210,34 +210,34 @@ function renderGrid(){
   grid.dataset.category=state.category;
   const visible=displayItems.slice(state.page*pageSize,state.page*pageSize+pageSize);
   grid.innerHTML=visible.map((item)=>{
-    if(item.clear)return `<article class="closet-item clear-item ${categoryIsEmpty(state.category)?'selected':''}" data-key="__clear__"><button class="item-main" aria-label="清空${group.label}"><span class="clear-symbol">×</span></button></article>`;
+    if(item.clear)return `<article class="closet-item clear-item ${categoryIsEmpty(state.category)?'selected':''}" data-key="__clear__"><button class="item-main" aria-label="清空${escapeHtml(t(group.label))}"><span class="clear-symbol">×</span></button></article>`;
     const variant=item.variants?colorForItem(state.category,item):null;
     const variantData=item.variants?.[variant];
     const source=item.variants?(variantData?.preview||item.preview.replace(/h\.png$/,`${variant}.png`)):item.preview;
     const locked=isLocked(item),hint=hasSetHint(item),swatches=item.swatches||[{value:'h',label:'黑色',className:'black'},{value:'z',label:'棕色',className:'brown'}];
-    const itemName=state.category==='accessory'?`<span class="item-name">${item.name}</span>`:'';
-    return `<article class="closet-item ${selected(state.category,item.key)?'selected':''} ${locked?'locked':''}" data-key="${item.key}"><button class="item-main" aria-label="选择${item.name}"><img src="${img(source)}" alt="${item.name}" loading="lazy" />${locked?'<span class="lock">🔒</span>':''}</button>${item.variants?`<div class="swatches">${swatches.map((swatch)=>`<button class="swatch ${swatch.className} ${variant===swatch.value?'chosen':''}" data-color="${swatch.value}" aria-label="${swatch.label}"></button>`).join('')}</div>`:''}${itemName}${hint?'<span class="set-hint">可搭配成套</span>':''}</article>`;
+    const itemName=state.category==='accessory'?`<span class="item-name">${escapeHtml(t(item.name))}</span>`:'';
+    return `<article class="closet-item ${selected(state.category,item.key)?'selected':''} ${locked?'locked':''}" data-key="${item.key}"><button class="item-main" aria-label="选择${escapeHtml(t(item.name))}"><img src="${img(source)}" alt="${escapeHtml(t(item.name))}" loading="lazy" />${locked?'<span class="lock">🔒</span>':''}</button>${item.variants?`<div class="swatches">${swatches.map((swatch)=>`<button class="swatch ${swatch.className} ${variant===swatch.value?'chosen':''}" data-color="${swatch.value}" aria-label="${escapeHtml(t(swatch.label))}"></button>`).join('')}</div>`:''}${itemName}${hint?`<span class="set-hint">${escapeHtml(t('可搭配成套'))}</span>`:''}</article>`;
   }).join('');
   $('pager').hidden=total<=1;$('page-status').textContent=`${state.page+1} / ${total}`;$('previous-page').disabled=state.page===0;$('next-page').disabled=state.page===total-1;
 }
 function clearCategory(){if(state.category==='accessory'){state.accessory=[];state.accessoryColors={}}else state[state.category]=null;if(state.category==='bottom'){clearTimeout(bottomHintTimer);$('bottom-hint').classList.remove('show');$('bottom-hint').hidden=true}renderGrid();renderStage()}
 function assetsFor(item,color){if(!item)return [];const variant=item.variants?item.variants[color]:item;return [...(variant.assets||[]),...(item.extra||[])];}function addLayer(path,order){const node=document.createElement('img');node.src=img(path);node.alt='';node.className='wear-layer';node.style.zIndex=String(order);$('layer-stack').append(node);}
 function renderStage(){$('layer-stack').replaceChildren();const layers=[];const addAssets=(item,color,specialFront=false)=>assetsFor(item,color).forEach((path)=>layers.push({path,order:zIndexForAsset(path,{...item,front:specialFront})}));const head=currentItem('head'),hair=currentItem('hair'),face=currentItem('face'),top=currentItem('top'),bottom=currentItem('bottom');addAssets(head);currentItem('accessory').forEach((item)=>addAssets(item,colorForItem('accessory',item)));addAssets(bottom,null,shouldRaiseBottom(top,bottom));addAssets(top);addAssets(face,state.faceColor);addAssets(hair,state.hairColor);const model=PATH+'8_人模.png';layers.push({path:model,order:zIndexForAsset(model)});layers.sort((a,b)=>a.order-b.order).forEach(({path,order})=>addLayer(path,order));checkMatch();}
-function matches(set){const piecesMatch=Object.entries(set.needs).every(([category,need])=>{const selectedKeys=category==='accessory'?state.accessory:[state[category]];return (Array.isArray(need)?need:[need]).some((key)=>selectedKeys.includes(key))});const colorsMatch=Object.entries(set.colors).every(([category,color])=>state[category+'Color']===color);return piecesMatch&&colorsMatch}function checkMatch(){const hint=$('match-hint'),found=sets.find(matches);if(!found){state.lastMatch=null;hint.textContent='';hint.hidden=true;return}hint.textContent=`✦ 已凑齐「${found.name}」套装！`;hint.hidden=false;if(state.lastMatch===found.key)return;state.lastMatch=found.key;playSfx('sfx-yay');if(!setsWithoutMediaPopup.has(found.key))showMatch(found)}
+function matches(set){const piecesMatch=Object.entries(set.needs).every(([category,need])=>{const selectedKeys=category==='accessory'?state.accessory:[state[category]];return (Array.isArray(need)?need:[need]).some((key)=>selectedKeys.includes(key))});const colorsMatch=Object.entries(set.colors).every(([category,color])=>state[category+'Color']===color);return piecesMatch&&colorsMatch}function checkMatch(){const hint=$('match-hint'),found=sets.find(matches);if(!found){state.lastMatch=null;hint.textContent='';hint.hidden=true;return}hint.textContent=t('✦ 已凑齐「{setName}」套装！',{setName:t(found.name)});hint.hidden=false;if(state.lastMatch===found.key)return;state.lastMatch=found.key;playSfx('sfx-yay');if(!setsWithoutMediaPopup.has(found.key))showMatch(found)}
 function showMatch(set){
   const links=setLinks[set.key]||[],container=$('media-links');
-  $('match-title').textContent=`你配成了「${set.name}」套装！`;
-  $('match-copy').textContent=links.length?'选择平台，跳转查看这套造型的对应舞台：':'这套造型暂时没有提供对应舞台链接。';
-  container.replaceChildren(...links.map(({platform,url})=>{const anchor=document.createElement('a');anchor.className='media-platform-link';anchor.dataset.platform=platform;anchor.href=url;anchor.target='_blank';anchor.rel='noopener noreferrer';anchor.textContent=platform;return anchor}));
+  $('match-title').textContent=t('你配成了「{setName}」套装！',{setName:t(set.name)});
+  $('match-copy').textContent=t(links.length?'选择平台，跳转查看这套造型的对应舞台：':'这套造型暂时没有提供对应舞台链接。');
+  container.replaceChildren(...links.map(({platform,url})=>{const anchor=document.createElement('a');anchor.className='media-platform-link';anchor.dataset.platform=platform;anchor.href=url;anchor.target='_blank';anchor.rel='noopener noreferrer';anchor.textContent=t(platform);return anchor}));
   $('media-notes').hidden=!links.length;
   $('match-dialog').showModal();
 }
 let bottomHintTimer;
 function showBottomHint(item){
   const message=bottomHints[item.key];if(!message)return;
-  const bubble=$('bottom-hint');clearTimeout(bottomHintTimer);bubble.textContent=message;bubble.hidden=false;
+  const bubble=$('bottom-hint');clearTimeout(bottomHintTimer);bubble.textContent=t(message);bubble.hidden=false;
   requestAnimationFrame(()=>bubble.classList.add('show'));
-  bottomHintTimer=setTimeout(()=>{bubble.classList.remove('show');setTimeout(()=>{if(!bubble.classList.contains('show'))bubble.hidden=true},250)},1000);
+  bottomHintTimer=setTimeout(()=>{bubble.classList.remove('show');setTimeout(()=>{if(!bubble.classList.contains('show'))bubble.hidden=true},250)},Math.max(2600,t(message).length*48));
 }
 function chooseItem(key){
   const group=catalog[state.category],item=group.index[key];if(isLocked(item))return openEgg(item.egg);
@@ -250,15 +250,15 @@ function chooseItem(key){
 }
 function chooseColor(key,color){const group=catalog[state.category],item=group.index[key];if(isLocked(item))return openEgg(item.egg);if(group.multi){if(!state.accessory.includes(key))state.accessory=[...state.accessory,key];state.accessoryColors[key]=color}else{state[state.category]=key;state[state.category+'Color']=color}renderGrid();renderStage()}
 function openEgg(key){
-  const info=eggInfo[key];state.activeEgg=key;state.eggAnswer=null;$('egg-question').textContent=info.question;$('egg-feedback').textContent='';
-  $('egg-options').innerHTML=info.options.map((option)=>`<button type="button" class="egg-option" data-answer="${option}">${option}</button>`).join('');
+  const info=eggInfo[key];state.activeEgg=key;state.eggAnswer=null;$('egg-question').textContent=t(info.question);$('egg-feedback').textContent='';
+  $('egg-options').innerHTML=info.options.map((option)=>`<button type="button" class="egg-option" data-answer="${escapeHtml(option)}">${escapeHtml(t(option))}</button>`).join('');
   $('egg-dialog').showModal();
 }
 function unlockEgg(){
-  if(state.eggAnswer!==eggInfo[state.activeEgg].answer){$('egg-feedback').textContent='再试一次吧><';return}
+  if(state.eggAnswer!==eggInfo[state.activeEgg].answer){$('egg-feedback').textContent=t("再试一次吧><");return}
   state.unlocked.add(state.activeEgg);$('egg-dialog').close();showToast('彩蛋装扮已解锁！');renderGrid();
 }
-function showToast(message){const toast=$('toast');toast.textContent=message;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),2400)}
+function showToast(message){const toast=$('toast');toast.textContent=t(message);toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),2400)}
 function selectSticker(node){if(selectedSticker)selectedSticker.classList.remove('selected');selectedSticker=node;if(node)node.classList.add('selected')}
 function updateStickerTransform(node){node.style.transform=`translate(-50%, -50%) scale(${node.dataset.scale}) rotate(${node.dataset.rotation}deg)`}
 function addSticker(source){
@@ -286,26 +286,26 @@ function roundedRect(context,x,y,width,height,radius){context.beginPath();if(con
 async function createFinishedLookBlob(){
   const card=$('finished-card'),cardRect=card.getBoundingClientRect(),ratio=Math.min(3,Math.max(2,window.devicePixelRatio||1)),canvas=document.createElement('canvas'),context=canvas.getContext('2d');
   canvas.width=Math.round(cardRect.width*ratio);canvas.height=Math.round(cardRect.height*ratio);context.scale(ratio,ratio);context.fillStyle='#fff';context.fillRect(0,0,cardRect.width,cardRect.height);
-  $('save-to-album').textContent='正在绘制图层…';
+  $('save-to-album').textContent=t("正在绘制图层…");
   const layerImages=[...$('finished-layer-stack').querySelectorAll('img')];await Promise.all(layerImages.map(imageReady));
   for(const image of layerImages){if(!image.naturalWidth)continue;const bounds=image.getBoundingClientRect();context.drawImage(image,bounds.left-cardRect.left,bounds.top-cardRect.top,bounds.width,bounds.height)}
   const placedStickers=[...$('placed-stickers').querySelectorAll('.placed-sticker')];await Promise.all(placedStickers.map(imageReady));
   for(const sticker of placedStickers){if(!sticker.naturalWidth)continue;const x=parseFloat(sticker.style.left)/100*cardRect.width,y=parseFloat(sticker.style.top)/100*cardRect.height,scale=Number(sticker.dataset.scale),rotation=Number(sticker.dataset.rotation)*Math.PI/180,width=sticker.offsetWidth*scale,height=sticker.offsetHeight*scale;context.save();context.translate(x,y);context.rotate(rotation);context.drawImage(sticker,-width/2,-height/2,width,height);context.restore()}
   const label=$('finished-card').querySelector('.finished-card-label'),labelRect=label.getBoundingClientRect(),labelWidth=labelRect.width,labelHeight=labelRect.height,labelX=labelRect.left-cardRect.left+labelWidth/2,labelY=labelRect.top-cardRect.top+labelHeight/2;context.save();context.translate(labelX,labelY);context.rotate(4*Math.PI/180);roundedRect(context,-labelWidth/2,-labelHeight/2,labelWidth,labelHeight,10);context.fillStyle='#fffdf5';context.fill();context.lineWidth=2;context.strokeStyle='#614b45';context.stroke();context.fillStyle='#614b45';context.textAlign='center';context.textBaseline='middle';context.font='700 10px sans-serif';context.fillText('MIRACLE',0,-7);context.font='800 14px sans-serif';context.fillText('JIN',0,8);context.restore();
   context.lineWidth=3;context.strokeStyle='#614b45';roundedRect(context,1.5,1.5,cardRect.width-3,cardRect.height-3,29);context.stroke();
-  $('save-to-album').textContent='正在编码图片…';
+  $('save-to-album').textContent=t("正在编码图片…");
   const dataUrl=canvas.toDataURL('image/png'),base64=dataUrl.slice(dataUrl.indexOf(',')+1),binary=atob(base64),bytes=new Uint8Array(binary.length);for(let index=0;index<binary.length;index++)bytes[index]=binary.charCodeAt(index);return new Blob([bytes],{type:'image/png'});
 }
 function finishedLookFileName(){return `奇迹珍珍-今日造型-${new Date().toISOString().slice(0,10)}.png`}
 function showSaveDialog(blob){if(savePreviewUrl)URL.revokeObjectURL(savePreviewUrl);savePreviewUrl=URL.createObjectURL(blob);$('save-preview').src=savePreviewUrl;const link=$('confirm-download');link.href=savePreviewUrl;link.download=finishedLookFileName();$('save-dialog').showModal()}
 async function saveFinishedLook(){
-  const button=$('save-to-album');button.disabled=true;button.textContent='图片生成中…';
+  const button=$('save-to-album');button.disabled=true;button.textContent=t("图片生成中…");
   try{
     if(location.protocol==='file:'){showToast('请双击“本地启动游戏.bat”打开网页后再保存');return}
     const blob=await createFinishedLookBlob();
     showSaveDialog(blob);showToast('图片已生成，请点击“下载 PNG 到本地”')
   }catch(error){console.error(error);showToast(error.name==='SecurityError'?'浏览器阻止了图片导出，请使用本地启动器打开':'图片保存失败，请刷新页面后重试')}
-  finally{button.disabled=false;button.textContent='保存到相册'}
+  finally{button.disabled=false;button.textContent=t("保存到相册")}
 }
 function createPetals(){const field=$('petal-field');for(let i=0;i<20;i++){const petal=document.createElement('i');petal.className='petal';petal.style.setProperty('--petal-left',`${Math.random()*100}%`);petal.style.setProperty('--petal-size',`${9+Math.random()*13}px`);petal.style.setProperty('--petal-opacity',(.45+Math.random()*.45).toFixed(2));petal.style.setProperty('--petal-duration',`${7+Math.random()*7}s`);petal.style.setProperty('--petal-delay',`${-Math.random()*14}s`);petal.style.setProperty('--petal-drift',`${-80+Math.random()*160}px`);field.append(petal)}}
 function enterGame(){const cover=$('cover-screen'),game=$('game-shell');game.hidden=false;game.removeAttribute('aria-hidden');document.body.classList.remove('cover-active');cover.classList.add('leaving');startBgm(false);setTimeout(()=>{cover.hidden=true},600)}
@@ -323,3 +323,5 @@ async function startBgm(showError=false){const audio=$('bgm');try{await audio.pl
 function armAutoplayFallback(){const resume=()=>{startBgm(false);document.removeEventListener('pointerdown',resume);document.removeEventListener('keydown',resume)};document.addEventListener('pointerdown',resume,{once:true});document.addEventListener('keydown',resume,{once:true})}
 async function initializeBgm(){const audio=$('bgm');audio.defaultMuted=false;audio.muted=false;const started=await startBgm(false);if(!started)armAutoplayFallback()}
 $('music-toggle').onclick=async()=>{const audio=$('bgm');if(audio.paused)await startBgm(true);else{audio.pause();$('music-toggle').classList.remove('playing');$('music-toggle').setAttribute('aria-label','播放背景音乐')}};$('start-game').onclick=enterGame;createPetals();renderTabs();renderGrid();renderStage();renderStickerTray();if(document.readyState==='complete')initializeBgm();else window.addEventListener('load',initializeBgm,{once:true});
+
+window.addEventListener('game-language-change',()=>{renderTabs();renderGrid();checkMatch();});
